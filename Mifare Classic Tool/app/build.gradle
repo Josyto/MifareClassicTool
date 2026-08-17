@@ -1,7 +1,22 @@
 plugins {
-    id 'com.android.application' version '9.2.0'
+    id 'com.android.application' version '9.3.0'
     id 'org.jetbrains.kotlin.android' version '2.2.10'
 }
+
+def signingProperties = new Properties()
+def signingPropertiesFile = rootProject.file('signing.properties')
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+def signingValue = { propertyName, environmentName ->
+    providers.gradleProperty(propertyName).orNull ?:
+            providers.environmentVariable(environmentName).orNull ?:
+            signingProperties.getProperty(propertyName)
+}
+def signingStoreFile = signingValue('signingStoreFile', 'SIGNING_STORE_FILE')
+def signingStorePassword = signingValue('signingStorePassword', 'SIGNING_STORE_PASSWORD')
+def signingKeyAlias = signingValue('signingKeyAlias', 'SIGNING_KEY_ALIAS')
+def signingKeyPassword = signingValue('signingKeyPassword', 'SIGNING_KEY_PASSWORD')
 
 android {
     compileSdk 35
@@ -11,12 +26,24 @@ android {
         applicationId "de.syss.MifareClassicTool"
         minSdk 19
         targetSdk 35
-        versionCode 70
-        versionName '4.3.1'
+        versionCode 71
+        versionName '4.3.1-fixA17'
     }
 
     androidResources {
         generateLocaleConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (signingStoreFile != null && signingStorePassword != null &&
+                    signingKeyAlias != null && signingKeyPassword != null) {
+                storeFile rootProject.file(signingStoreFile)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -24,6 +51,7 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
         }
     }
 }
